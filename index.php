@@ -35,13 +35,22 @@ $has_news = !empty($sentence) && !empty($picture);
 			$('#ShareTwitter').attr('href', 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(sentence) + '&url=' + encodeURIComponent(url));
 		}
 
+		let generating = false;
+
 		function generate_data() {
+			if (generating) {
+				return;
+			}
+			generating = true;
 			$('.project, .site').fadeOut();
 			$('.image').fadeOut(function () { // when the image is hidden, launch the ajax call
 				$.ajax({
 					type: 'POST',
 					url: 'generate.php',
 					dataType: 'json',
+					complete: function () {
+						generating = false;
+					},
 					success: function (data) {
 						$('.image').attr('src', './photos/' + data.picture);
 						$('.project').text(data.sentence);
@@ -53,6 +62,20 @@ $has_news = !empty($sentence) && !empty($picture);
 				});
 			});
 		}
+
+		$(function () {
+			// Generate a news right away on the home page
+			if (!<?= json_encode($has_news) ?>) {
+				generate_data();
+			}
+			// Space bar generates a news (except when a form field has the focus: it already handles the key)
+			$(document).on('keydown', function (event) {
+				if (event.code === 'Space' && !$(event.target).is('input, select, textarea, button, a')) {
+					event.preventDefault();
+					generate_data();
+				}
+			});
+		});
 	</script>
 
 </head>
@@ -63,7 +86,7 @@ $has_news = !empty($sentence) && !empty($picture);
 
 		<h1>Le générateur de<span class="big_h1">fake news</span>d'extrême-droite</h1>
 
-		<input type="button" onClick="generate_data()" value="engendrer une rumeur foireuse">
+		<input type="button" onClick="generate_data()" value="engendrer une rumeur foireuse" title="ou appuyez sur Espace">
 		<div class="project-wrapper"<?= $has_news ? '' : ' style="visibility:hidden;"' ?>>
 			<img class="image" src="<?= $has_news ? './photos/' . e(rawurlencode($picture)) : '' ?>" alt="" />
 			<div class="project"><?= $has_news ? e($sentence) : '' ?></div>
