@@ -66,6 +66,9 @@ foreach ($existing_tables as $table) {
 			if (preg_match('/[{}|]/u', $without_markers)) {
 				$errors[] = $label . ": malformed gender marker in '" . $cell . "', expected {masculine|feminine}";
 			}
+			if (str_contains($cell, "'")) {
+				$warnings[] = $label . ": straight apostrophe in '" . $cell . "', use ’";
+			}
 			if (preg_match('/·(?!e(?!\p{L}))|(?<!\p{L})·/u', $cell)) {
 				$errors[] = $label . ": malformed gender marker in '" . $cell . "', '·' must be followed by a final 'e' (aperçu·e)";
 			}
