@@ -63,8 +63,12 @@ foreach ($existing_tables as $table) {
 			}
 			$label = $table . ' #' . $row['id'] . ' (' . $column . ')';
 			$without_markers = preg_replace('/\{[^{}|]*\|[^{}|]*\}/u', '', $cell);
-			if (preg_match('/[{}|]/u', $without_markers)) {
-				$errors[] = $label . ": malformed gender marker in '" . $cell . "', expected {masculine|feminine}";
+			$without_markers = preg_replace('/\[[^\[\]|]*(\|[^\[\]|]*){1}\]|\[[^\[\]|]*(\|[^\[\]|]*){3}\]/u', '', $without_markers);
+			if (preg_match('/[{}|\[\]]/u', $without_markers)) {
+				$errors[] = $label . ": malformed marker in '" . $cell . "', expected {masculine|feminine}, [singular|plural] or [m|f|mp|fp]";
+			}
+			if ($column === 'agreement' && !in_array($cell, ['m', 'f', 'mp', 'fp'], true)) {
+				$errors[] = $label . ": agreement must be m, f, mp or fp, got '" . $cell . "'";
 			}
 			if (str_contains($cell, "'")) {
 				$warnings[] = $label . ": straight apostrophe in '" . $cell . "', use ’";

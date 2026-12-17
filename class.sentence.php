@@ -53,6 +53,7 @@ class Sentence
 		}
 
 		$sentence_string = '';
+		$agreement = 'm'; // agreement of the last word picked in a word list, for the "[...]" markers
 		$i = 1;
 		while (isset($sentence_struc[$i])) { // on éxécute la boucle tant qu'on n'a pas une cellule vide
 			if ($sentence_struc[$i] == "SELF") {
@@ -65,8 +66,9 @@ class Sentence
 				// si il s'agit d'un code de mot parmi ceux dont le nombre et le genre doivent être déterminés
 				$word = new Word($this->db, $sentence_struc[$i]); // on instancie le mot, choisi dans la table en question
 				$string = $word->getString();
+				$agreement = $word->getAgreement();
 			} else { // si l'élément est inconnu, c'est que c'est un mot et pas un code !
-				$string = $sentence_struc[$i];
+				$string = self::applyAgreement((string) $sentence_struc[$i], $agreement);
 			}
 			$sentence_string = $this->addStringToSentence($sentence_string, $i, $string);
 			$i++;
@@ -164,6 +166,25 @@ class Sentence
 			return $feminine ? $matches[2] : $matches[1];
 		}, $string);
 		return preg_replace('/(?<=\p{L})·e(?!\p{L})/u', $feminine ? 'e' : '', $string);
+	}
+
+	/**
+	 * Resolve the "[...]" markers, which agree with the last word picked in a word list (never with SELF):
+	 * - "[singular|plural]": "[balance|balancent]"
+	 * - "[m|f|mp|fp]": "[convaincu|convaincue|convaincus|convaincues]"
+	 */
+	public static function applyAgreement(string $string, string $agreement): string
+	{
+		return preg_replace_callback('/\[([^\[\]]*)\]/u', function ($matches) use ($agreement) {
+			$forms = explode('|', $matches[1]);
+			if (count($forms) === 2) {
+				return in_array($agreement, ['mp', 'fp'], true) ? $forms[1] : $forms[0];
+			}
+			if (count($forms) === 4) {
+				return $forms[array_search($agreement, ['m', 'f', 'mp', 'fp'], true)];
+			}
+			return $matches[0];
+		}, $string);
 	}
 
 	private function frenchUcfirst(string $string): string

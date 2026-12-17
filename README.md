@@ -29,6 +29,15 @@ Les mots qui se rapportent à la personne visée (`SELF`) portent leur accord, d
 
 Ils s'accordent toujours avec `SELF`, jamais avec un autre personnage (« Le fils de `SELF` amateur de… » reste au masculin). La CI vérifie que les marqueurs sont bien formés.
 
+### Accords avec les mots des listes
+
+Une liste de mots peut avoir une colonne `agreement` (`m`, `f`, `mp` ou `fp`, `m` par défaut), comme `CORRUPTEUR`. Dans les structures de phrases, les marqueurs entre crochets s'accordent avec le dernier mot tiré d'une liste avant eux (jamais avec `SELF`) :
+
+- `[singulier|pluriel]` : `CORRUPTEUR [balance|balancent]`
+- `[m|f|mp|fp]` : `CORRUPTEUR peu [convaincu|convaincue|convaincus|convaincues]`
+
+Le mot qui s'accorde doit donc venir après le mot de la liste.
+
 ## Tester une structure de phrase
 
 Naviguer sur `/test.php` (ou `/test.php?sentence_id=12` pour une ligne précise de la table `phrases`).
