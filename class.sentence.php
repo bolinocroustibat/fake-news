@@ -45,7 +45,7 @@ class Sentence
 	private function create(array $sentence_struc): string
 	{
 		// Get all tables names
-		$req = $this->db->query('SELECT col0 FROM table_names');
+		$req = $this->db->query('SELECT name FROM table_names');
 		$res = $req->fetchAll();
 		$table_names = array();
 		foreach ($res as $row) {

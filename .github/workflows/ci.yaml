@@ -40,5 +40,22 @@ jobs:
           script: |
             set -e  # Exit on any error
             cd /home/www/fake-news
+            # One-time migration, can be removed once deployed: move the generated news
+            # out of the versioned DB (db/fakenews.sqlite3) into db/generated.sqlite3
+            if [ -f db/fakenews.sqlite3 ] && [ ! -f db/generated.sqlite3 ]; then
+              cp -p db/fakenews.sqlite3 db/fakenews.sqlite3.bak
+              cp -p db/fakenews.sqlite3 db/generated.sqlite3
+              php <<'PHP'
+            <?php
+            $db = new PDO('sqlite:db/generated.sqlite3');
+            $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $tables = $db->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('generated', 'sqlite_sequence')")->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($tables as $table) {
+                $db->exec('DROP TABLE `' . $table . '`');
+            }
+            $db->exec('VACUUM');
+            PHP
+              git checkout -- db/fakenews.sqlite3
+            fi
             git pull
             sudo systemctl restart nginx.service

@@ -11,7 +11,7 @@ if (!empty($_GET['hash'])) {
 	$hash = $_GET['hash'];
 	require_once __DIR__ . '/db/connect.php';
 	$db = db_connect();
-	$req = $db->prepare('SELECT sentence, pic_filename FROM generated WHERE hash = :hash LIMIT 1');
+	$req = $db->prepare('SELECT sentence, pic_filename FROM gen.generated WHERE hash = :hash LIMIT 1');
 	$req->execute([':hash' => $hash]);
 	$rep = $req->fetch();
 	if ($rep) {

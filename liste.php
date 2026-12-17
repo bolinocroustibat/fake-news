@@ -9,11 +9,11 @@ $db = db_connect();
 
 // PAGINATION
 $nb_news_page = 500;
-$total_news = (int) $db->query('SELECT COUNT(*) FROM generated')->fetchColumn();
+$total_news = (int) $db->query('SELECT COUNT(*) FROM gen.generated')->fetchColumn();
 $total_pages = max(1, (int) ceil($total_news / $nb_news_page));
 $page = min(max(1, (int) ($_GET['page'] ?? 1)), $total_pages);
 
-$req = $db->prepare('SELECT id, hash, sentence, pic_filename FROM generated ORDER BY id DESC LIMIT :limit OFFSET :offset');
+$req = $db->prepare('SELECT id, hash, sentence, pic_filename FROM gen.generated ORDER BY id DESC LIMIT :limit OFFSET :offset');
 $req->bindValue(':limit', $nb_news_page, PDO::PARAM_INT);
 $req->bindValue(':offset', ($page - 1) * $nb_news_page, PDO::PARAM_INT);
 $req->execute();

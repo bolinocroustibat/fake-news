@@ -1,1 +1,5 @@
 config.ini
+db/generated.sqlite3
+db/*.sqlite3-journal
+db/*.bak
+db/fakenews.sqlite3

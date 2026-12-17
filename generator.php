@@ -18,7 +18,7 @@ function generate_and_save(PDO $db): array
 	$picture = $person->getPicture();
 	$hash = hash('md5', $sentence_string);
 
-	$req = $db->prepare('INSERT INTO generated (hash, sentence, pic_filename, ip) VALUES (:hash, :sentence, :pic_filename, :ip)');
+	$req = $db->prepare('INSERT INTO gen.generated (hash, sentence, pic_filename, ip) VALUES (:hash, :sentence, :pic_filename, :ip)');
 	$req->execute([
 		':hash' => $hash,
 		':sentence' => $sentence_string,
