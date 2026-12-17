@@ -123,8 +123,13 @@ class Sentence
 			" son les " => " ses ",
 		);
 
+		// Apply contractions first
+		$sentence_string = strtr($sentence_string, $correction_array);
+
+		// Then feminine forms, in a second pass: in a single pass, a feminine key ending with a space
+		// would swallow the space a contraction needs ("l’amante de le Kremlin")
 		if ($this->person->getGender() == "f") {
-			$correction_array = array_merge($correction_array, array(
+			$sentence_string = strtr($sentence_string, array(
 				" il " => " elle ",
 				" Il " => " Elle ",
 				"qu’il " => "qu’elle ",
@@ -138,9 +143,6 @@ class Sentence
 				"cocu" => "cocue",
 			));
 		}
-
-		// Apply replacements
-		$sentence_string = strtr($sentence_string, $correction_array);
 
 		// Handle replacements involving vowels
 		$sentence_string = preg_replace_callback('/\b(de|que|la|le) ([aâeêéèiîoôuyAÂEÊÉÈIÎOUY])/', function ($matches) {
