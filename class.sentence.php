@@ -134,6 +134,7 @@ class Sentence
 				" soupçonné " => " soupçonnée ",
 				" suspecté " => " suspectée ",
 				" soutenu " => " soutenue ",
+				"l’amant " => "l’amante ",
 				"cocu" => "cocue",
 			));
 		}
