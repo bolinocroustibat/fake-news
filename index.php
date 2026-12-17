@@ -1,91 +1,81 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 
 <?php
 
 $actual_link = "https://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]";
+$site_url = 'https://adriencarpentier.com/fake-news/';
+
 // RECUPERATION DES DONNEES EN CAS DE CHARGEMENT DE LA PAGE AVEC HASH
-if(isset($_GET['hash']) && $_GET['hash']!='') { // Si on recoit un hash
+if (!empty($_GET['hash'])) {
 	$hash = $_GET['hash'];
-	include("db/connect.php");	
+	require_once __DIR__ . '/db/connect.php';
 	$db = db_connect();
-	$req = $db->query("SELECT sentence,pic_filename FROM generated WHERE hash='".$hash."'");
-	$rep = $req->fetchAll();
+	$req = $db->prepare('SELECT sentence, pic_filename FROM generated WHERE hash = :hash LIMIT 1');
+	$req->execute([':hash' => $hash]);
+	$rep = $req->fetch();
 	if ($rep) {
-		$sentence= $rep[0]['sentence'];
-		$picture= $rep[0]['pic_filename'];
+		$sentence = $rep['sentence'];
+		$picture = $rep['pic_filename'];
 	}
 }
+$has_news = !empty($sentence) && !empty($picture);
 ?>
 
 <head>
 
-	<?php include("header.php"); ?>
+	<?php include __DIR__ . '/header.php'; ?>
 
 	<script>
-		function generate_data() { // si le bouton de génération a été cliqué
-			$(".project, .site").hide("fade");
-			$(".image").hide("fade", function() { // when the image is also hidden, launch the ajax call
-				$.ajax({
-					type: "POST",		
-					url: 'generate.php',
-					success: function (data) {
-						var dataObj = jQuery.parseJSON(data);
-						hash = dataObj.hash;
-						sentence = dataObj.sentence;
-						picture = dataObj.picture;
-						$(".image").attr("src","./photos/"+picture);
-						$(".project").html(sentence);
-						history.replaceState(sentence, sentence, hash+'.html'); // change l'URL dynamiquement
-						if ((typeof sentence !== 'undefined') && (typeof hash !== 'undefined')) { // si les variables existent
-							document.getElementById('ShareFacebook').href = 'http://www.facebook.com/sharer/sharer.php?u='+window.location.href; // met à jour le lien de partage Facebook
-							document.getElementById('ShareTwitter').href = 'http://twitter.com/?status='+sentence+' adriencarpentier.com/fake-news/'+hash+'.html'; // met à jour le lien de partage Twitter
-						}
-					}
-				})
-				$(".project-wrapper").css("visibility", "visible");
-				$(".share-wrapper").css("visibility", "visible");
-			});
-			$(".image, .project, .site").show("fade");
+		const SITE_URL = <?= json_encode($site_url) ?>;
+
+		function update_share_links(sentence, hash) {
+			const url = SITE_URL + hash + '.html';
+			$('#ShareFacebook').attr('href', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url));
+			$('#ShareTwitter').attr('href', 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(sentence) + '&url=' + encodeURIComponent(url));
 		}
-		function read_data(sentence, picture) { // si on a reçu les données grâce au hash dans l'URL, utilisée en argument du body onload
-			$('.project-wrapper').css('visibility', 'visible');
-			$('.share-wrapper').css('visibility', 'visible');
-			$('.image').attr('src','./photos/'+picture);
-			$('.project').html(sentence);
+
+		function generate_data() {
+			$('.project, .site').fadeOut();
+			$('.image').fadeOut(function () { // when the image is hidden, launch the ajax call
+				$.ajax({
+					type: 'POST',
+					url: 'generate.php',
+					dataType: 'json',
+					success: function (data) {
+						$('.image').attr('src', './photos/' + data.picture);
+						$('.project').text(data.sentence);
+						history.replaceState(null, '', data.hash + '.html'); // change l'URL dynamiquement
+						update_share_links(data.sentence, data.hash);
+						$('.project-wrapper, .share-wrapper').css('visibility', 'visible');
+						$('.image, .project, .site').fadeIn();
+					}
+				});
+			});
 		}
 	</script>
 
 </head>
 
-<body<?php if(isset($sentence) && $sentence!='' && isset($picture) && $picture!=''){echo ' onload="read_data(\''.$sentence.'\',\''.addslashes($picture).'\')"';} ?>>
+<body>
 
-	<script>
-		(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
-		(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
-		m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
-		})(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
-
-		ga('create', 'UA-2981674-13', 'auto');
-		ga('send', 'pageview');
-	</script>
-		
 	<div id="main-wrapper">
 
 		<h1>Le générateur de<span class="big_h1">fake news</span>d'extrême-droite</h1>
 
 		<input type="button" onClick="generate_data()" value="engendrer une rumeur foireuse">
-		<div class="project-wrapper" style="visibility:hidden;">
-			<img class="image" src="" alt="" />
-			<div class="project"></div>
+		<div class="project-wrapper"<?= $has_news ? '' : ' style="visibility:hidden;"' ?>>
+			<img class="image" src="<?= $has_news ? './photos/' . e(rawurlencode($picture)) : '' ?>" alt="" />
+			<div class="project"><?= $has_news ? e($sentence) : '' ?></div>
 			<div class="site">adriencarpentier.com</div>
 		</div>
-		<div class="share-wrapper">
-			<a id="ShareFacebook" href="http://www.facebook.com/sharer/sharer.php<?php if(isset($actual_link) && $actual_link!=''){echo '?u='.$actual_link;}?>">Partager sur Facebook</a><a id="ShareTwitter" href="http://twitter.com/?status=<?php if(isset($sentence) && $sentence!=''){echo $sentence.' adriencarpentier.com/fake-news/'.$hash.'.html';}?>">Partager sur Twitter</a>
-		</div>	
+		<div class="share-wrapper"<?= $has_news ? ' style="visibility:visible;"' : '' ?>>
+			<?php $share_url = $has_news ? $site_url . rawurlencode($hash) . '.html' : $site_url; ?>
+			<a id="ShareFacebook" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=<?= e(rawurlencode($share_url)) ?>">Partager sur Facebook</a><a id="ShareTwitter" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?<?= e(http_build_query(['text' => $has_news ? $sentence : 'Le générateur de fake news', 'url' => $share_url])) ?>">Partager sur Twitter</a>
+		</div>
 
 	</div>
-	
+
 	<div id="bottom-right-wrapper">
 		Suivez <a href="https://twitter.com/_RealFakeNews">@_RealFakeNews</a> sur Twitter
 	</div>

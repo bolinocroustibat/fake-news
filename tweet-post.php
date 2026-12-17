@@ -1,49 +1,23 @@
-﻿<?php
+<?php
 
 header('Content-Type: text/html; charset=utf-8');
 
-include("class.googlesheet.php");
-include("class.person.php");
-include("class.word.php");
-include("class.sentence.php");
+require_once __DIR__ . '/generator.php';
+require_once __DIR__ . '/twitter-codebird/codebird.php';
 
-include("db/connect.php");
-$db = db_connect();
+$ini = parse_ini_file(__DIR__ . '/config.ini');
+$news = generate_and_save(db_connect());
 
-// Create the character
-$person = new Person($db);
-$person_pic_filename = $person->getPicture();
-
-// Create the sentence
-$sentence = new Sentence($db, $person);
-$sentence_string = $sentence->getString();
-
-$hash = hash('md5', $sentence_string);
-
-// Save in the DB
-$ip = $_SERVER["REMOTE_ADDR"];
-$req = $db->prepare('INSERT INTO generated (hash, sentence, pic_filename, ip) VALUES (:hash, :sentence, :pic_filename, :ip)');
-$req->execute([
-	':hash' => $hash,
-	':sentence' => $sentence_string,
-	':pic_filename' => $person_pic_filename,
-	':ip' => $ip
-]);
-
-$tweet = $sentence_string . ' adriencarpentier.com/post-verites/' . $hash . '.html';
-
-// require codebird
-require_once(__DIR__ . '/twitter-codebird/codebird.php');
+$tweet = $news['sentence'] . ' https://adriencarpentier.com/fake-news/' . $news['hash'] . '.html';
 
 \Codebird\Codebird::setConsumerKey($ini['twitter_consumer_key'], $ini['twitter_consumer_secret']);
 $cb = \Codebird\Codebird::getInstance();
 $cb->setToken($ini['twitter_access_token'], $ini['twitter_access_token_secret']);
 
-$params = array('status' => $tweet);
-$reply = $cb->statuses_update($params);
+$reply = $cb->statuses_update(['status' => $tweet]);
 
 if ($reply) {
-	echo 'Le tweet suivant a ete poste :<br />"' . $tweet . '"';
+	echo 'Le tweet suivant a ete poste :<br />"' . htmlspecialchars($tweet) . '"';
 } else { // CAREFUL : ERROR RETURN DOES NOT WORK
 	echo "Erreur ! Le tweet n'a pas ete poste";
 }

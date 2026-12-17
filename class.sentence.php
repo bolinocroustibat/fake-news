@@ -8,31 +8,31 @@ class Sentence
 	private $sentence_id;
 	private $sentence_string;
 
-	public function __construct(PDO $db, Person $person, int $min_line = NULL, int $max_line = NULL)
+	public function __construct(PDO $db, Person $person, ?int $min_line = null, ?int $max_line = null)
 	{
 		$this->db = $db;
 		$this->person = $person;
 
-		if (($min_line === NULL) && ($max_line === NULL)) {
+		if (($min_line === null) && ($max_line === null)) {
 			// If there is no specific sentence range ID wanted...
 			// ...choose a random row from the DB
 			$req = $db->query('SELECT * FROM phrases ORDER BY RANDOM() LIMIT 1');
-			$res = $req->fetch();
 		} else {
-			$req = $db->query('SELECT * FROM phrases WHERE id BETWEEN ' . $min_line . ' AND ' . $max_line . ' ORDER BY RANDOM() LIMIT 1');
-			$res = $req->fetch();
+			$req = $db->prepare('SELECT * FROM phrases WHERE id BETWEEN :min AND :max ORDER BY RANDOM() LIMIT 1');
+			$req->execute([':min' => $min_line ?? $max_line, ':max' => $max_line ?? $min_line]);
 		}
+		$res = $req->fetch();
 		if ($res) {
-			$this->sentence_id = $res[0];
+			$this->sentence_id = (int) $res[0];
 			$sentence_string = $this->create($res);
 			$this->sentence_string = $this->correct($sentence_string);
 		} else {
-			$this->sentence_id = "ERREUR, CETTE STRUCTURE DE PHRASE N'EST PAS DEFINIE";
+			$this->sentence_id = null;
 			$this->sentence_string = "ERREUR, CETTE STRUCTURE DE PHRASE N'EST PAS DEFINIE";
 		}
 	}
 
-	public function getId(): int
+	public function getId(): ?int
 	{
 		return $this->sentence_id;
 	}
@@ -76,7 +76,7 @@ class Sentence
 
 	private function addStringToSentence(string $sentence_string, int $i, string $string): string
 	{
-		if (($i == 0) || (substr($sentence_string, -3) == "“") || (substr($string, 0, 1) == ".") || (substr($string, 0, 1) == ",") || (substr($string, 0, 3) == "”")) { // pas d'espace avant si c'est le premier mot de la phrase, si le mot précédent se termine par un guillemet ouvrant, ou si le mot suivant est un point ou une virgule ou un guillemet fermant
+		if (($sentence_string === '') || (substr($sentence_string, -3) == "“") || (substr($string, 0, 1) == ".") || (substr($string, 0, 1) == ",") || (substr($string, 0, 3) == "”")) { // pas d'espace avant si c'est le premier mot de la phrase, si le mot précédent se termine par un guillemet ouvrant, ou si le mot suivant est un point ou une virgule ou un guillemet fermant
 			$sentence_string = $sentence_string . $string;
 		} else {
 			$sentence_string = $sentence_string . ' ' . $string;
@@ -127,8 +127,8 @@ class Sentence
 			$correction_array = array_merge($correction_array, array(
 				" il " => " elle ",
 				" Il " => " Elle ",
-				"qu’il " => "qu'elle ",
-				"l’intéressé " => " l’intéressée ",
+				"qu’il " => "qu’elle ",
+				"l’intéressé " => "l’intéressée ",
 				" impliqué " => " impliquée ",
 				" concerné " => " concernée ",
 				" soupçonné " => " soupçonnée ",
@@ -161,10 +161,6 @@ class Sentence
 
 	private function frenchUcfirst(string $string): string
 	{
-		$strlen = mb_strlen($string, "utf8");
-		$firstChar = mb_substr($string, 0, 1, "utf8");
-		$then = mb_substr($string, 1, $strlen - 1, "utf8");
-		return mb_strtoupper($firstChar, "utf8") . $then;
-		return $string;
+		return mb_strtoupper(mb_substr($string, 0, 1)) . mb_substr($string, 1);
 	}
 }

@@ -1,81 +1,51 @@
 <!DOCTYPE html>
 <html lang="fr">
 
-<head>
 <?php
-$actual_link = "http://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]";
-include("header.php");
+$actual_link = "https://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]";
 
-if (!empty($_GET['page'])){
-	$page = $_GET['page'];
-	$first_char = (200000*$page)-200000;
-	$last_char = 200000*$page;
-} else {
-	$first_char = 0;
-	$last_char = 200000;
-}
+require_once __DIR__ . '/db/connect.php';
+$db = db_connect();
+
+// PAGINATION
+$nb_news_page = 500;
+$total_news = (int) $db->query('SELECT COUNT(*) FROM generated')->fetchColumn();
+$total_pages = max(1, (int) ceil($total_news / $nb_news_page));
+$page = min(max(1, (int) ($_GET['page'] ?? 1)), $total_pages);
+
+$req = $db->prepare('SELECT id, hash, sentence, pic_filename FROM generated ORDER BY id DESC LIMIT :limit OFFSET :offset');
+$req->bindValue(':limit', $nb_news_page, PDO::PARAM_INT);
+$req->bindValue(':offset', ($page - 1) * $nb_news_page, PDO::PARAM_INT);
+$req->execute();
+$news = $req->fetchAll();
 ?>
+
+<head>
+	<?php include __DIR__ . '/header.php'; ?>
 </head>
 
 <body onload='$(".project-wrapper").css("visibility", "visible");'>
 
-	<script>
-		(function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
-		(i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
-		m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
-		})(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
-
-		ga('create', 'UA-2981674-13', 'auto');
-		ga('send', 'pageview');
-	</script>
-
 	<div id="main-wrapper">
 
-		<h1>Le générateur de<div class="big_h1">fake news</div></h1>
-		
+		<h1>Le générateur de<span class="big_h1">fake news</span></h1>
+
 		<h2>toutes les rumeurs</h2>
-		
-			<div id="pages">
-				<?php
-					// PAGINATION
-					include("db/connect.php");	
-					$db = db_connect();
-					$req = $db->query("SELECT COUNT(*) FROM generated");
-					$rep = $req->fetch();
-					$total_news = $rep[0];
-					$nb_news_page = 500;
-					$total_pages = round($total_news / $nb_news_page, 0);
-					$page = 1;
-					if(!empty($_GET['page'])) {
-						$page = addslashes($_GET['page']);
-					}
-					// BOUTONS DE NAVIGATION
-					if ($page > 1) { echo '<a href="liste.html?page='.($page-1).'">rumeurs suivantes</a> - ';	}
-					if ($page < $total_pages) { echo '<a href="liste.html?page='.($page+1).'">rumeurs précédentes</a>';	}
-				?>
-			</div>
-		
-		
-		<ul>
+
+		<div id="pages">
 			<?php
-			// AFFICHAGE DES RUMEURS
-			$min = ($page-1)*$nb_news_page;
-			$req = $db->query("SELECT id,hash,sentence,pic_filename FROM generated ORDER BY id DESC LIMIT $min,$nb_news_page");
-			$rep = $req->fetchAll();
-			foreach($rep as $key=>$obj) { // parcourt chaque ligne du tableau PHP dans l'ordre inverse
-				if (!empty($rep[$key])) {
-					$id= $rep[$key]['id'];
-					$hash= $rep[$key]['hash'];
-					$sentence= $rep[$key]['sentence'];
-					$picture= $rep[$key]['pic_filename'];
-					echo ('<li>Rumeur n°'.($id).' :<a href="'.$hash.'.html"><div class="project-wrapper"><img class="image" src="./photos/'.$picture.'"/><div class="project">'.$sentence.'</div><div class="site">adriencarpentier.com</div></a></li>');
-				}
-			}
+			// BOUTONS DE NAVIGATION
+			if ($page > 1) { echo '<a href="liste.html?page=' . ($page - 1) . '">rumeurs suivantes</a> - '; }
+			if ($page < $total_pages) { echo '<a href="liste.html?page=' . ($page + 1) . '">rumeurs précédentes</a>'; }
 			?>
+		</div>
+
+		<ul>
+			<?php foreach ($news as $row): ?>
+				<li>Rumeur n°<?= (int) $row['id'] ?> :<a href="<?= e(rawurlencode($row['hash'])) ?>.html"><div class="project-wrapper"><img class="image" src="./photos/<?= e(rawurlencode($row['pic_filename'])) ?>" alt="" /><div class="project"><?= e($row['sentence']) ?></div><div class="site">adriencarpentier.com</div></div></a></li>
+			<?php endforeach; ?>
 		</ul>
 
-		</div>
-	
 	</div>
 
 </body>

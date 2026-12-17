@@ -39,49 +39,50 @@ class GoogleSheet
 
 		if (!$csvfile) {
 			echo ("Error reading a tab from Google Sheet!\n");
-		} else {
-			echo ("Building table '" . $table_name . "' from Google Sheet...\n");
+			return;
+		}
 
-			// Get the data from the CSV file
-			fgetcsv($csvfile, 10000, ","); // Skip the first line
-			while (($csv = fgetcsv($csvfile, 10000, ",")) !== FALSE) {
-				$data[] = $csv;
-			}
-			fclose($csvfile);
+		echo ("Building table '" . $table_name . "' from Google Sheet...\n");
 
-			// Drop the table if it exists
-			$this->db->query('DROP TABLE IF EXISTS `' . $table_name . '`');
+		// Get the data from the CSV file
+		$data = [];
+		fgetcsv($csvfile, 10000, ",", '"', ""); // Skip the first line
+		while (($csv = fgetcsv($csvfile, 10000, ",", '"', "")) !== false) {
+			$data[] = $csv;
+		}
+		fclose($csvfile);
 
-			// Count the number of columns in the CSV file
-			$columns_count = count($data[0]);
+		if (!$data) {
+			echo ("Tab '" . $table_name . "' is empty, table left untouched\n");
+			return;
+		}
 
-			// Build the SQL query string depending on the number of columns
-			$query = 'CREATE TABLE `' . $table_name . '` (id INTEGER NOT NULL PRIMARY KEY';
-			for ($i = 0; $i < $columns_count; $i++) {
-				$query .= ', col' . $i . ' VARCHAR(255)';
-			}
-			$query .= ')';
-			$this->db->query($query);
+		$columns_count = count($data[0]);
+		$columns = [];
+		$placeholders = [];
+		for ($i = 0; $i < $columns_count; $i++) {
+			$columns[] = 'col' . $i;
+			$placeholders[] = ':col' . $i;
+		}
 
-			// Add rows to the table
+		// Rebuild the table in a transaction: faster, and the site keeps the old data until the commit
+		$this->db->beginTransaction();
+		try {
+			$this->db->exec('DROP TABLE IF EXISTS `' . $table_name . '`');
+			$this->db->exec('CREATE TABLE `' . $table_name . '` (id INTEGER NOT NULL PRIMARY KEY, ' . implode(' VARCHAR(255), ', $columns) . ' VARCHAR(255))');
+			$req = $this->db->prepare('INSERT INTO `' . $table_name . '` (' . implode(', ', $columns) . ') VALUES (' . implode(', ', $placeholders) . ')');
 			foreach ($data as $row) {
-				$query = 'INSERT INTO `' . $table_name . '` (';
 				for ($i = 0; $i < $columns_count; $i++) {
-					$query .= 'col' . $i . ', ';
-				}
-				$query = rtrim($query, ', ') . ') VALUES (';
-				for ($i = 0; $i < $columns_count; $i++) {
-					$query .= ':col' . $i . ', ';
-				}
-				$query = rtrim($query, ', ') . ')';
-				$req = $this->db->prepare($query);
-				for ($i = 0; $i < $columns_count; $i++) {
-					$req->bindValue(':col' . $i, $row[$i]);
+					$req->bindValue(':col' . $i, $row[$i] ?? '');
 				}
 				$req->execute();
 			}
-
-			echo ("DB table '" . $table_name . "' (re)-created from Google Sheet\n");
+			$this->db->commit();
+		} catch (Exception $e) {
+			$this->db->rollBack();
+			throw $e;
 		}
+
+		echo ("DB table '" . $table_name . "' (re)-created from Google Sheet\n");
 	}
 }

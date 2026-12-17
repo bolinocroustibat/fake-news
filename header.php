@@ -1,18 +1,29 @@
+<?php
+function e(?string $value): string
+{
+	return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+$meta_title = !empty($sentence) ? $sentence : 'Le générateur de fake news';
+$meta_description = !empty($sentence) ? $sentence : 'Engendrez des rumeurs foireuses d’extrême-droite !';
+$meta_image = !empty($picture)
+	? 'https://adriencarpentier.com/fake-news/photos/' . rawurlencode($picture)
+	: 'https://adriencarpentier.com/fake-news/style/background_470x314.jpg';
+?>
 <meta charset="UTF-8" />
 
 <title>Le générateur de fake news</title>
 
-<meta name="Description" content="<?php if(isset($sentence) && $sentence!=''){echo addslashes($sentence);}else{echo "Engendrez des rumeurs foireuses d'extrême-droite !";} ?>" />
-<meta name="Generator" content="Notepad++" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">	
+<meta name="Description" content="<?= e($meta_description) ?>" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="Le générateur de fake news" />
 <meta property="og:type" content="website" />
-<meta property="og:url" content="<?php echo($actual_link);?>" />
-<meta property="og:title" content='<?php if(isset($sentence) && $sentence!=''){echo addslashes($sentence);}else{echo 'Le générateur de fake news';} ?>' />
-<meta property="og:description" content='<?php if(isset($sentence) && $sentence!=''){echo addslashes($sentence);}else{echo 'Engendrez des rumeurs foireuses d’extrême-droite !';} ?>' />
-<meta property="og:image" content='<?php if(isset($picture) && $picture!=''){echo 'https://adriencarpentier.com/fake-news/photos/'.$picture;}else{echo 'https://adriencarpentier.com/fake-news/style/background_470x314.jpg';} ?>' />
+<meta property="og:url" content="<?= e($actual_link) ?>" />
+<meta property="og:title" content="<?= e($meta_title) ?>" />
+<meta property="og:description" content="<?= e($meta_description) ?>" />
+<meta property="og:image" content="<?= e($meta_image) ?>" />
 <meta property="og:image:width" content="470" />
 <meta property="og:image:height" content="314" />
 <meta property="fb:app_id" content="1542429205992863" />
@@ -29,7 +40,6 @@
 <link href="style/normalize.css" rel="stylesheet" type="text/css" media="all">
 <link href="style/style.css" rel="stylesheet" type="text/css" media="all">
 
-<link href="https://fonts.googleapis.com/css?family=Anton" rel="stylesheet"> 
+<link href="https://fonts.googleapis.com/css?family=Anton" rel="stylesheet">
 
-<script src="//code.jquery.com/jquery-3.2.1.min.js"></script>
-<script src="//code.jquery.com/ui/1.12.1/jquery-ui.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
