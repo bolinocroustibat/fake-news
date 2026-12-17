@@ -9,7 +9,7 @@ jobs:
 
   lint:
 
-    name: Check PHP syntax
+    name: Check PHP syntax and content
 
     runs-on: ubuntu-latest
 
@@ -20,6 +20,9 @@ jobs:
 
       - name: Run php -l on every PHP file
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Check the content database
+        run: php utils/check_content.php
 
   deploy-prod:
 
