@@ -147,12 +147,11 @@ class Sentence
 			return substr($matches[1], 0, -1) . '’' . $matches[2];
 		}, $sentence_string);
 
-		// Uppercase the first char
-		if (in_array(substr($sentence_string, 0, 3), ['“', '"'])) {
-			// Uppercase the second char, if the first char is a double quote
-			$second_char = substr($sentence_string, 3, 1); // Get the second char
-			$second_char_caps = $this->frenchUcfirst($second_char); // Uppercase
-			$sentence_string = substr_replace($sentence_string, $second_char_caps, 3, 1); // replace the second char
+		// Uppercase the first char, or the second one if the first char is a double quote
+		// (multibyte functions: a byte-based substr would split accented chars like "ç")
+		$first_char = mb_substr($sentence_string, 0, 1);
+		if (in_array($first_char, ['“', '"'], true)) {
+			$sentence_string = $first_char . $this->frenchUcfirst(mb_substr($sentence_string, 1));
 		} else {
 			$sentence_string = $this->frenchUcfirst($sentence_string);
 		}
