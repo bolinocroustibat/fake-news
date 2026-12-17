@@ -18,6 +18,7 @@ function db_connect(): PDO
 			ip TEXT,
 			date TEXT DEFAULT CURRENT_TIMESTAMP
 		)');
+		$db->exec('CREATE INDEX IF NOT EXISTS gen.generated_hash ON generated (hash)');
 	} catch (Exception $e) {
 		die('Error connecting to DB: ' . $e->getMessage());
 	}
