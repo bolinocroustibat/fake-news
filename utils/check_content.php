@@ -51,6 +51,28 @@ foreach ($db->query('SELECT * FROM phrases')->fetchAll(PDO::FETCH_NUM) as $row) 
 	}
 }
 
+// Gender markers: "{masculine|feminine}" and "·e", in every text cell of the content tables
+foreach ($existing_tables as $table) {
+	if (in_array($table, ['table_names', 'sqlite_sequence'], true)) {
+		continue;
+	}
+	foreach ($db->query('SELECT * FROM `' . $table . '`')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+		foreach ($row as $column => $cell) {
+			if (!is_string($cell)) {
+				continue;
+			}
+			$label = $table . ' #' . $row['id'] . ' (' . $column . ')';
+			$without_markers = preg_replace('/\{[^{}|]*\|[^{}|]*\}/u', '', $cell);
+			if (preg_match('/[{}|]/u', $without_markers)) {
+				$errors[] = $label . ": malformed gender marker in '" . $cell . "', expected {masculine|feminine}";
+			}
+			if (preg_match('/·(?!e(?!\p{L}))|(?<!\p{L})·/u', $cell)) {
+				$errors[] = $label . ": malformed gender marker in '" . $cell . "', '·' must be followed by a final 'e' (aperçu·e)";
+			}
+		}
+	}
+}
+
 foreach ($warnings as $warning) {
 	echo 'WARNING ' . $warning . "\n";
 }

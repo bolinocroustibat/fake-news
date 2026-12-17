@@ -86,6 +86,9 @@ class Sentence
 
 	private function correct(string $sentence_string): string
 	{
+		// Gender markers, always agreeing with the person (SELF): "aperçu·e", "{il|elle}"
+		$sentence_string = $this->applyGender($sentence_string, $this->person->getGender() === 'f');
+
 		// Strip spaces at the beginning and end of the sentence
 		$sentence_string = trim($sentence_string);
 
@@ -123,26 +126,8 @@ class Sentence
 			" son les " => " ses ",
 		);
 
-		// Apply contractions first
+		// Apply contractions
 		$sentence_string = strtr($sentence_string, $correction_array);
-
-		// Then feminine forms, in a second pass: in a single pass, a feminine key ending with a space
-		// would swallow the space a contraction needs ("l’amante de le Kremlin")
-		if ($this->person->getGender() == "f") {
-			$sentence_string = strtr($sentence_string, array(
-				" il " => " elle ",
-				" Il " => " Elle ",
-				"qu’il " => "qu’elle ",
-				"l’intéressé " => "l’intéressée ",
-				" impliqué " => " impliquée ",
-				" concerné " => " concernée ",
-				" soupçonné " => " soupçonnée ",
-				" suspecté " => " suspectée ",
-				" soutenu " => " soutenue ",
-				"l’amant " => "l’amante ",
-				"cocu" => "cocue",
-			));
-		}
 
 		// Handle replacements involving vowels
 		$sentence_string = preg_replace_callback('/\b(de|que|la|le) ([aâeêéèiîoôuyAÂEÊÉÈIÎOUY])/', function ($matches) {
@@ -159,6 +144,19 @@ class Sentence
 		}
 
 		return $sentence_string;
+	}
+
+	/**
+	 * Resolve the gender markers of the content:
+	 * - "{masculine|feminine}" for any form: "{il|elle}", "{amateur|amatrice}"
+	 * - "·e" when the feminine just adds an "e": "aperçu·e", "atteint·e du SIDA"
+	 */
+	public static function applyGender(string $string, bool $feminine): string
+	{
+		$string = preg_replace_callback('/\{([^{}|]*)\|([^{}|]*)\}/u', function ($matches) use ($feminine) {
+			return $feminine ? $matches[2] : $matches[1];
+		}, $string);
+		return preg_replace('/(?<=\p{L})·e(?!\p{L})/u', $feminine ? 'e' : '', $string);
 	}
 
 	private function frenchUcfirst(string $string): string

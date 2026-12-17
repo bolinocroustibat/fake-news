@@ -20,6 +20,15 @@
 
 Créer la table (mêmes colonnes que les autres listes : `id`, `col0`…) et ajouter son nom dans la table `table_names` : son nom peut alors être utilisé comme code dans les structures de la table `phrases`.
 
+### Accords au féminin
+
+Les mots qui se rapportent à la personne visée (`SELF`) portent leur accord, dans les structures de phrases comme dans les listes de mots :
+
+- `·e` quand le féminin ajoute simplement un « e » : `aperçu·e sur la plage`, `atteint·e du SIDA`
+- `{masculin|féminin}` pour toutes les autres formes : `comment {il|elle} profite de`, `{un ancien nazi|une ancienne nazie}`
+
+Ils s'accordent toujours avec `SELF`, jamais avec un autre personnage (« Le fils de `SELF` amateur de… » reste au masculin). La CI vérifie que les marqueurs sont bien formés.
+
 ## Tester une structure de phrase
 
 Naviguer sur `/test.php` (ou `/test.php?sentence_id=12` pour une ligne précise de la table `phrases`).
