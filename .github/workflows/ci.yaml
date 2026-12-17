@@ -53,6 +53,7 @@ jobs:
             foreach ($tables as $table) {
                 $db->exec('DROP TABLE `' . $table . '`');
             }
+            $db->exec("UPDATE generated SET pic_filename = 'melenchon.jpg' WHERE pic_filename = 'melanchon.jpg'");
             $db->exec('VACUUM');
             PHP
               git checkout -- db/fakenews.sqlite3
