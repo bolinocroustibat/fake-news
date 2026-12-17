@@ -130,7 +130,8 @@ class Sentence
 		$sentence_string = strtr($sentence_string, $correction_array);
 
 		// Handle replacements involving vowels
-		$sentence_string = preg_replace_callback('/\b(de|que|la|le) ([aâeêéèiîoôuyAÂEÊÉÈIÎOUY])/', function ($matches) {
+		// ("Y" only when followed by a consonant: "d’Yves" but "de Yaël", "du Yémen")
+		$sentence_string = preg_replace_callback('/(?<!\p{L})(de|que|lorsque|puisque|jusque|la|le|De|Que|Lorsque|Puisque|Jusque|La|Le) ([aâeêéèiîoôuAÂEÊÉÈIÎOU]|[yY](?![aâeêéèiîoôuy]))/u', function ($matches) {
 			return substr($matches[1], 0, -1) . '’' . $matches[2];
 		}, $sentence_string);
 
