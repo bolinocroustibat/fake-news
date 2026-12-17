@@ -144,6 +144,12 @@ class Sentence
 			$sentence_string = $this->frenchUcfirst($sentence_string);
 		}
 
+		// Uppercase after a strong punctuation inside the sentence ("dévisse ! Prise en flagrant délit"),
+		// but not after an ellipsis, where the sentence goes on ("François Bayrou... ou doit-on dire")
+		$sentence_string = preg_replace_callback('/([.!?]+ )(\p{Ll})/u', function ($matches) {
+			return str_contains($matches[1], '..') ? $matches[0] : $matches[1] . mb_strtoupper($matches[2]);
+		}, $sentence_string);
+
 		return $sentence_string;
 	}
 
