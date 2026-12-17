@@ -9,11 +9,12 @@ require_once __DIR__ . '/class.sentence.php';
  * Generate a random fake news, save it in the DB and return it.
  * If the same sentence was already generated, the existing news is reused.
  *
+ * @param string|null $person_name Name of the person to target, random if null or unknown
  * @return array{hash: string, sentence: string, picture: string}
  */
-function generate_and_save(PDO $db): array
+function generate_and_save(PDO $db, ?string $person_name = null): array
 {
-	$person = new Person($db);
+	$person = new Person($db, $person_name);
 	$sentence = new Sentence($db, $person);
 	$sentence_string = $sentence->getString();
 	$hash = hash('md5', $sentence_string);

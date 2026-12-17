@@ -6,11 +6,14 @@
 $actual_link = "https://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]";
 $site_url = 'https://adriencarpentier.com/fake-news/';
 
+require_once __DIR__ . '/db/connect.php';
+require_once __DIR__ . '/class.person.php';
+$db = db_connect();
+$person_names = Person::listNames($db);
+
 // RECUPERATION DES DONNEES EN CAS DE CHARGEMENT DE LA PAGE AVEC HASH
 if (!empty($_GET['hash'])) {
 	$hash = $_GET['hash'];
-	require_once __DIR__ . '/db/connect.php';
-	$db = db_connect();
 	$req = $db->prepare('SELECT sentence, pic_filename FROM gen.generated WHERE hash = :hash LIMIT 1');
 	$req->execute([':hash' => $hash]);
 	$rep = $req->fetch();
@@ -47,6 +50,7 @@ $has_news = !empty($sentence) && !empty($picture);
 				$.ajax({
 					type: 'POST',
 					url: 'generate.php',
+					data: { person: $('#person').val() },
 					dataType: 'json',
 					complete: function () {
 						generating = false;
@@ -86,7 +90,15 @@ $has_news = !empty($sentence) && !empty($picture);
 
 		<h1>Le générateur de<span class="big_h1">fake news</span>d'extrême-droite</h1>
 
-		<input type="button" onClick="generate_data()" value="engendrer une rumeur foireuse" title="ou appuyez sur Espace">
+		<div class="controls">
+			<input type="button" onClick="generate_data()" value="engendrer une rumeur foireuse" title="ou appuyez sur Espace">
+			<select id="person" aria-label="Cible de la rumeur">
+				<option value="">sur n'importe qui</option>
+				<?php foreach ($person_names as $name): ?>
+					<option value="<?= e($name) ?>">sur <?= e($name) ?></option>
+				<?php endforeach; ?>
+			</select>
+		</div>
 		<div class="project-wrapper"<?= $has_news ? '' : ' style="visibility:hidden;"' ?>>
 			<img class="image" src="<?= $has_news ? './photos/' . e(rawurlencode($picture)) : '' ?>" alt="" />
 			<div class="project"><?= $has_news ? e($sentence) : '' ?></div>

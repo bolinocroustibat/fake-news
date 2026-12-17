@@ -60,6 +60,20 @@ input{
 	font-size: 1.1em;
 }
 
+/* the target select goes right under the button */
+.controls input{
+	margin-bottom:8px;
+}
+
+select{
+	display:block;
+	margin:0 auto 20px auto;
+	width:270px;
+	height:35px;
+	cursor:pointer;
+	font-size: 1.1em;
+}
+
 ul{
 	padding:0;
 }
